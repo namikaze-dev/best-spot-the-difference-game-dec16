@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Reef Aquarium — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #07263b; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+    color: #fdf6e3; min-height: 100vh;
+    display: flex; align-items: flex-start; justify-content: center;
+  }
+  #stage {
+    position: relative; width: 960px; height: 600px; flex: 0 0 auto;
+    background: #0a3550; overflow: hidden;
+  }
+  header {
+    height: 66px; display: flex; align-items: center; gap: 10px;
+    padding: 8px 16px 4px;
+  }
+  .brand { line-height: 1.05; margin-right: 2px; }
+  .brand h1 { font-size: 23px; letter-spacing: .4px; color: #ffe9a8; white-space: nowrap; }
+  .brand p { font-size: 11.5px; color: #a8d8ea; letter-spacing: 1.6px; text-transform: uppercase; }
+  .pill {
+    background: #0e4a6b; border: 2px solid #1b6a92; border-radius: 12px;
+    padding: 4px 12px 5px; text-align: center; min-width: 86px;
+  }
+  .pill .lab { display: block; font-size: 9.5px; letter-spacing: 1.8px; color: #9fd3e8; text-transform: uppercase; }
+  .pill .val { display: block; font-size: 20px; font-weight: 800; line-height: 1.1; color: #fff; }
+  #pill-left { background: #b3541e; border-color: #e08a4c; min-width: 118px; }
+  #pill-left .lab { color: #ffd9b8; }
+  #pill-left .val { font-size: 23px; }
+  #pill-time.low .val { color: #ff9d8a; }
+  #pill-streak .val { color: #ffd166; }
+  main { display: flex; gap: 16px; padding: 8px 16px 0; }
+  figure { position: relative; }
+  canvas {
+    display: block; width: 452px; height: 452px; border-radius: 14px;
+    border: 3px solid #f2e3bb; background: #2e86ab; cursor: crosshair;
+  }
+  figcaption {
+    position: absolute; top: 10px; left: 12px; z-index: 2;
+    background: rgba(7,38,59,.82); color: #ffe9a8; font-size: 12px; font-weight: 700;
+    letter-spacing: 1.6px; padding: 3px 10px; border-radius: 999px; pointer-events: none;
+  }
+  footer {
+    height: 70px; display: flex; align-items: center; gap: 12px; padding: 6px 16px 10px;
+  }
+  #dots { display: flex; gap: 5px; align-items: center; }
+  .dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid #7fc4de; background: transparent; }
+  .dot.on { background: #57cc7a; border-color: #b9f0c8; }
+  #msg { flex: 1; font-size: 14.5px; line-height: 1.3; color: #d9f1fa; min-width: 0; }
+  #msg b { color: #ffe9a8; }
+  button {
+    font: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
+    border-radius: 10px; border: 2px solid #1b6a92; background: #0e4a6b; color: #eaf7fd;
+    padding: 7px 14px;
+  }
+  button:hover { background: #14648c; }
+  button:disabled { opacity: .45; cursor: default; }
+  .tabs { display: flex; gap: 6px; }
+  .tabs button { padding: 7px 11px; }
+  .tabs button.cur { background: #e8a13a; border-color: #ffd166; color: #3a2403; }
+  #overlay {
+    position: absolute; inset: 0; z-index: 5; display: none;
+    align-items: center; justify-content: center; background: rgba(5,28,44,.45);
+  }
+  #overlay.show { display: flex; }
+  .card {
+    width: 392px; background: #fdf6e3; color: #173a4d; border-radius: 18px;
+    border: 4px solid #e8a13a; padding: 24px 30px 22px; text-align: center;
+    box-shadow: 0 14px 40px rgba(0,0,0,.45);
+  }
+  .card h2 { font-size: 29px; color: #0a4a6b; margin-bottom: 4px; }
+  .card .sub { font-size: 15px; color: #4a6b7a; margin-bottom: 10px; }
+  .card .stars { font-size: 40px; letter-spacing: 8px; color: #e8a13a; line-height: 1.15; }
+  .card .stars .off { color: #d8cdb2; }
+  .card .rows { font-size: 15.5px; line-height: 1.65; margin: 8px 0 14px; }
+  .card .rows b { color: #b3541e; }
+  .card button { background: #1d8a4e; border-color: #14663a; color: #fff; font-size: 17px; padding: 10px 26px; }
+  .card button:hover { background: #25a55e; }
+  .keys { font-size: 11.5px; color: #7fa8ba; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <header>
+    <div class="brand">
+      <h1>🐠 Paper Reef Aquarium</h1>
+      <p id="level-name">Tank 1 · Coral Cove</p>
+    </div>
+    <div class="pill" id="pill-left"><span class="lab">Differences left</span><span class="val" id="v-left">8</span></div>
+    <div class="pill"><span class="lab">Found</span><span class="val" id="v-found">0 / 8</span></div>
+    <div class="pill" id="pill-time"><span class="lab">Time</span><span class="val" id="v-time">2:00</span></div>
+    <div class="pill"><span class="lab">Score</span><span class="val" id="v-score">0</span></div>
+    <div class="pill" id="pill-streak"><span class="lab">Streak</span><span class="val" id="v-streak">×1</span></div>
+  </header>
+
+  <main>
+    <figure><figcaption>ORIGINAL</figcaption><canvas id="cv-left" width="452" height="452" aria-label="Original picture"></canvas></figure>
+    <figure><figcaption>TWIN</figcaption><canvas id="cv-right" width="452" height="452" aria-label="Twin picture with differences"></canvas></figure>
+  </main>
+
+  <footer>
+    <div id="dots" aria-label="Progress"></div>
+    <div id="msg">Click a difference on <b>either</b> picture to ring it on both.</div>
+    <button id="btn-hint" type="button">💡 Hint (3)</button>
+    <button id="btn-restart" type="button">↺ Restart</button>
+    <div class="tabs">
+      <button type="button" data-level="0" class="cur">1</button>
+      <button type="button" data-level="1">2</button>
+      <button type="button" data-level="2">3</button>
+    </div>
+  </footer>
+
+  <div id="overlay"><div class="card" id="card"></div></div>
+</div>
+
+<script>
+"use strict";
+/* Paper Reef Aquarium — a spot-the-difference game.
+   Three hand-drawn canvas tanks (8 / 10 / 12 differences). Each tank is drawn
+   twice from the same scene function; the right-hand "twin" passes alt=true,
+   which flips exactly the listed difference elements and nothing else. */
+
+// ---------- seeded decoration (identical on both pictures) ----------
+const params = new URLSearchParams(location.search);
+const seed = (parseInt(params.get("seed") || "7", 10) || 7) >>> 0;
+const shot = params.get("shot") || "";
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function makeDeco(levelIdx) {
+  const rnd = mulberry32(seed * 131 + levelIdx * 17 + 5);
+  const bubbles = [], pebbles = [], plankton = [];
+  for (let i = 0; i < 16; i++) bubbles.push({ x: 14 + rnd() * 424, y: 20 + rnd() * 300, r: 2.5 + rnd() * 5 });
+  for (let i = 0; i < 20; i++) pebbles.push({ x: 12 + rnd() * 428, y: 402 + rnd() * 40, r: 3 + rnd() * 6, c: rnd() });
+  for (let i = 0; i < 26; i++) plankton.push({ x: rnd() * 452, y: rnd() * 360, r: 1.4 + rnd() * 1.8 });
+  return { bubbles, pebbles, plankton };
+}
+
+// ---------- tiny drawing helpers (flat paper shapes) ----------
+function circ(g, x, y, r, fill) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = fill; g.fill(); }
+function ell(g, x, y, rx, ry, fill, rot) {
+  g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, 7); g.fillStyle = fill; g.fill();
+}
+function poly(g, pts, fill) {
+  g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  g.closePath(); g.fillStyle = fill; g.fill();
+}
+function rrect(g, x, y, w, h, r, fill) {
+  g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill();
+}
+function strokePath(g, pts, color, width) {
+  g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  g.strokeStyle = color; g.lineWidth = width; g.lineCap = "round"; g.lineJoin = "round"; g.stroke();
+}
+function bubble(g, x, y, r) {
+  g.beginPath(); g.arc(x, y, r, 0, 7);
+  g.fillStyle = "rgba(255,255,255,.16)"; g.fill();
+  g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 1.6; g.stroke();
+  circ(g, x - r * .35, y - r * .35, Math.max(1.2, r * .22), "rgba(255,255,255,.9)");
+}
+function starfish(g, x, y, r, fill, dot) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r * .48 : r;
+    pts.push([x + Math.cos(a) * rad, y + Math.sin(a) * rad]);
+  }
+  poly(g, pts, fill);
+  circ(g, x, y, r * .16, dot);
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / 5;
+    circ(g, x + Math.cos(a) * r * .58, y + Math.sin(a) * r * .58, r * .09, dot);
+  }
+}
+function fish(g, x, y, s, body, stripe, dir, stripes) {
+  dir = dir || 1; stripes = stripes == null ? 2 : stripes;
+  poly(g, [[x - dir * 22 * s, y], [x - dir * 40 * s, y - 15 * s], [x - dir * 40 * s, y + 15 * s]], body);
+  ell(g, x, y, 27 * s, 16 * s, body);
+  poly(g, [[x - 4 * s, y - 13 * s], [x + 8 * s, y - 22 * s], [x + 12 * s, y - 11 * s]], stripe);
+  g.save();
+  g.beginPath(); g.ellipse(x, y, 27 * s, 16 * s, 0, 0, 7); g.clip();
+  g.fillStyle = stripe;
+  for (let i = 0; i < stripes; i++) {
+    const sx = x + dir * (12 - i * 13) * s;
+    g.fillRect(sx - 3.4 * s, y - 17 * s, 6.8 * s, 34 * s);
+  }
+  g.restore();
+  circ(g, x + dir * 18 * s, y - 4 * s, 4.6 * s, "#ffffff");
+  circ(g, x + dir * 19 * s, y - 4 * s, 2.4 * s, "#173a4d");
+  strokePath(g, [[x + dir * 24 * s, y + 4 * s], [x + dir * 19 * s, y + 7 * s]], "#173a4d", 1.8 * s);
+}
+function coralBranch(g, x, y, s, color, tip) {
+  const limbs = [[0, 0, 0, -52], [0, -22, -20, -44], [0, -30, 18, -52], [-20, -44, -30, -62], [18, -52, 26, -70], [0, -52, -6, -74]];
+  for (const L of limbs) strokePath(g, [[x + L[0] * s, y + L[1] * s], [x + L[2] * s, y + L[3] * s]], color, 8 * s);
+  for (const L of limbs) circ(g, x + L[2] * s, y + L[3] * s, 5.5 * s, tip);
+}
+function seaweed(g, x, y, h, color, blades) {
+  for (let i = 0; i < blades; i++) {
+    const bx = x + (i - (blades - 1) / 2) * 13, bh = h * (0.78 + 0.22 * ((i * 37) % 3) / 2);
+    const lean = (i % 2 ? 9 : -9);
+    strokePath(g, [[bx, y], [bx + lean, y - bh * .45], [bx - lean * .6, y - bh * .78], [bx + lean * .8, y - bh]], color, 8);
+  }
+}
+function rock(g, x, y, w, h, color) {
+  poly(g, [[x - w / 2, y], [x - w * .32, y - h], [x + w * .1, y - h * 1.15], [x + w / 2, y - h * .35], [x + w / 2, y]], color);
+}
+function crab(g, x, y, s, body, clawUp) {
+  for (const d of [-1, 1]) {
+    strokePath(g, [[x + d * 16 * s, y + 6 * s], [x + d * 30 * s, y + 14 * s]], body, 5 * s);
+    strokePath(g, [[x + d * 18 * s, y], [x + d * 33 * s, y + 4 * s]], body, 5 * s);
+    const cy = clawUp || d < 0 ? y - 24 * s : y - 2 * s;
+    strokePath(g, [[x + d * 14 * s, y - 6 * s], [x + d * 27 * s, cy + 8 * s]], body, 6 * s);
+    circ(g, x + d * 30 * s, cy, 10 * s, body);
+    poly(g, [[x + d * 30 * s, cy], [x + d * 42 * s, cy - 8 * s], [x + d * 40 * s, cy + 4 * s]], body);
+  }
+  ell(g, x, y, 24 * s, 15 * s, body);
+  for (const d of [-1, 1]) {
+    strokePath(g, [[x + d * 8 * s, y - 12 * s], [x + d * 10 * s, y - 22 * s]], body, 4 * s);
+    circ(g, x + d * 10 * s, y - 24 * s, 5 * s, "#ffffff");
+    circ(g, x + d * 10 * s, y - 24 * s, 2.5 * s, "#173a4d");
+  }
+  strokePath(g, [[x - 7 * s, y + 5 * s], [x, y + 9 * s], [x + 7 * s, y + 5 * s]], "#7a2d12", 2.4 * s);
+}
+function shell(g, x, y, s, body, stripe, striped) {
+  g.beginPath(); g.arc(x, y, 22 * s, Math.PI, 0); g.closePath();
+  g.fillStyle = body; g.fill();
+  if (striped) {
+    g.save(); g.beginPath(); g.arc(x, y, 22 * s, Math.PI, 0); g.closePath(); g.clip();
+    g.fillStyle = stripe;
+    for (let i = -2; i <= 2; i++) g.fillRect(x + i * 9 * s - 2.2 * s, y - 23 * s, 4.4 * s, 23 * s);
+    g.restore();
+  } else {
+    circ(g, x - 9 * s, y - 10 * s, 3 * s, stripe);
+    circ(g, x + 6 * s, y - 14 * s, 2.4 * s, stripe);
+    circ(g, x + 12 * s, y - 6 * s, 2 * s, stripe);
+  }
+  rrect(g, x - 23 * s, y - 3 * s, 46 * s, 7 * s, 3 * s, stripe);
+}
+function anemone(g, x, y, s, base, tip) {
+  ell(g, x, y, 24 * s, 13 * s, base);
+  for (let i = 0; i < 9; i++) {
+    const a = Math.PI + i * Math.PI / 8;
+    const tx = x + Math.cos(a) * 26 * s, ty = y - 6 * s + Math.sin(a) * 20 * s;
+    strokePath(g, [[x + Math.cos(a) * 8 * s, y - 6 * s], [tx, ty]], base, 6 * s);
+    circ(g, tx, ty, 5 * s, tip);
+  }
+}
+function jelly(g, x, y, s, bell, tent) {
+  for (let i = -2; i <= 2; i++) {
+    strokePath(g, [[x + i * 10 * s, y + 8 * s], [x + i * 13 * s, y + 34 * s], [x + i * 8 * s, y + 58 * s]], tent, 4.5 * s);
+  }
+  g.beginPath(); g.arc(x, y + 8 * s, 27 * s, Math.PI, 0); g.closePath();
+  g.fillStyle = bell; g.fill();
+  ell(g, x, y + 8 * s, 27 * s, 7 * s, tent);
+  circ(g, x - 10 * s, y - 8 * s, 5 * s, "rgba(255,255,255,.55)");
+  circ(g, x + 9 * s, y - 13 * s, 3.6 * s, "rgba(255,255,255,.55)");
+  circ(g, x - 7 * s, y + 1 * s, 2.6 * s, "#173a4d");
+  circ(g, x + 7 * s, y + 1 * s, 2.6 * s, "#173a4d");
+}
+function turtle(g, x, y, s, shellCol, spotCol, spots) {
+  poly(g, [[x - 52 * s, y + 18 * s], [x - 78 * s, y + 34 * s], [x - 44 * s, y + 34 * s]], "#5da271");
+  poly(g, [[x + 30 * s, y + 26 * s], [x + 58 * s, y + 44 * s], [x + 22 * s, y + 40 * s]], "#5da271");
+  ell(g, x + 78 * s, y - 6 * s, 20 * s, 15 * s, "#7fbf8e");
+  circ(g, x + 86 * s, y - 10 * s, 4 * s, "#173a4d");
+  strokePath(g, [[x + 94 * s, y + 2 * s], [x + 86 * s, y + 6 * s]], "#2e6b45", 2.4 * s);
+  ell(g, x, y, 66 * s, 44 * s, shellCol);
+  ell(g, x, y - 4 * s, 52 * s, 33 * s, "#7fbf8e");
+  const spotPts = [[-30, -14], [2, -24], [30, -12], [-14, 8], [20, 10], [-40, 6]];
+  for (let i = 0; i < spots; i++) ell(g, x + spotPts[i][0] * s, y + spotPts[i][1] * s, 11 * s, 8 * s, spotCol);
+  poly(g, [[x - 8 * s, y + 30 * s], [x + 26 * s, y + 52 * s], [x - 20 * s, y + 44 * s]], "#5da271");
+}
+function seahorse(g, x, y, s, body, fin) {
+  strokePath(g, [[x, y - 34 * s], [x + 12 * s, y - 12 * s], [x + 4 * s, y + 14 * s], [x - 12 * s, y + 30 * s], [x + 2 * s, y + 42 * s]], body, 15 * s);
+  ell(g, x + 4 * s, y - 40 * s, 13 * s, 10 * s, body, -.5);
+  rrect(g, x + 12 * s, y - 44 * s, 18 * s, 7 * s, 3 * s, body);
+  poly(g, [[x - 6 * s, y - 48 * s], [x - 14 * s, y - 60 * s], [x + 2 * s, y - 54 * s]], fin);
+  poly(g, [[x - 8 * s, y - 6 * s], [x - 28 * s, y + 4 * s], [x - 6 * s, y + 12 * s]], fin);
+  for (let i = 0; i < 4; i++) strokePath(g, [[x - 2 * s, y + (-22 + i * 14) * s], [x + 12 * s, y + (-18 + i * 14) * s]], fin, 3 * s);
+  circ(g, x + 8 * s, y - 43 * s, 3 * s, "#173a4d");
+}
+function octopus(g, x, y, s, body, spot, tentacles) {
+  for (let i = 0; i < tentacles; i++) {
+    const tx = x + (i - (tentacles - 1) / 2) * 16 * s;
+    strokePath(g, [[tx, y + 16 * s], [tx - 8 * s, y + 38 * s], [tx + 6 * s, y + 50 * s]], body, 10 * s);
+  }
+  g.beginPath(); g.arc(x, y + 14 * s, 34 * s, Math.PI, 0); g.closePath();
+  g.fillStyle = body; g.fill();
+  ell(g, x, y + 14 * s, 34 * s, 10 * s, body);
+  circ(g, x - 16 * s, y - 12 * s, 5 * s, spot);
+  circ(g, x + 12 * s, y - 20 * s, 4 * s, spot);
+  circ(g, x + 20 * s, y - 4 * s, 3.4 * s, spot);
+  circ(g, x - 11 * s, y + 4 * s, 5.4 * s, "#ffffff");
+  circ(g, x + 11 * s, y + 4 * s, 5.4 * s, "#ffffff");
+  circ(g, x - 11 * s, y + 4 * s, 2.7 * s, "#173a4d");
+  circ(g, x + 11 * s, y + 4 * s, 2.7 * s, "#173a4d");
+  strokePath(g, [[x - 6 * s, y + 14 * s], [x, y + 18 * s], [x + 6 * s, y + 14 * s]], "#5b2a6e", 2.4 * s);
+}
+function clam(g, x, y, s, shellCol, open) {
+  if (open) {
+    g.save(); g.translate(x, y); g.rotate(-.55);
+    g.beginPath(); g.arc(0, 0, 34 * s, Math.PI, 0); g.closePath(); g.fillStyle = shellCol; g.fill();
+    g.restore();
+    ell(g, x, y, 32 * s, 13 * s, "#f7c8d8");
+    circ(g, x, y - 10 * s, 11 * s, "#ffffff");
+    circ(g, x - 4 * s, y - 14 * s, 3.4 * s, "#ffe9a8");
+  }
+  g.beginPath(); g.arc(x, y, 34 * s, 0, Math.PI); g.closePath();
+  g.fillStyle = shellCol; g.fill();
+  for (let i = -2; i <= 2; i++) strokePath(g, [[x, y], [x + i * 14 * s, y + 26 * s]], "rgba(90,40,90,.35)", 3 * s);
+  if (!open) {
+    g.beginPath(); g.arc(x, y, 34 * s, Math.PI, 0); g.closePath();
+    g.fillStyle = shellCol; g.fill();
+    strokePath(g, [[x - 34 * s, y], [x + 34 * s, y]], "rgba(90,40,90,.5)", 3.4 * s);
+  }
+}
+
+// ---------- shared tank backdrop ----------
+function tank(g, deco, t, deep, mid, sand) {
+  g.fillStyle = deep; g.fillRect(0, 0, 452, 452);
+  g.fillStyle = mid; g.fillRect(0, 0, 452, 150);
+  g.fillStyle = "rgba(255,255,255,.07)";
+  poly(g, [[40, 0], [110, 0], [60, 300], [0, 300]], "rgba(255,255,255,.07)");
+  poly(g, [[210, 0], [262, 0], [238, 320], [186, 320]], "rgba(255,255,255,.06)");
+  poly(g, [[368, 0], [420, 0], [452, 260], [404, 260]], "rgba(255,255,255,.05)");
+  for (const p of deco.plankton) circ(g, p.x, p.y, p.r, "rgba(255,255,255,.35)");
+  // distant reef silhouettes
+  poly(g, [[0, 392], [0, 330], [46, 356], [86, 322], [130, 392]], "rgba(10,60,86,.55)");
+  poly(g, [[452, 392], [452, 318], [408, 350], [372, 326], [330, 392]], "rgba(10,60,86,.5)");
+  // sand bed
+  g.beginPath(); g.moveTo(0, 398);
+  g.quadraticCurveTo(110, 382, 226, 396);
+  g.quadraticCurveTo(340, 410, 452, 394);
+  g.lineTo(452, 452); g.lineTo(0, 452); g.closePath();
+  g.fillStyle = sand; g.fill();
+  for (const p of deco.pebbles) ell(g, p.x, p.y, p.r, p.r * .55, p.c > .5 ? "rgba(160,120,70,.5)" : "rgba(255,255,255,.45)");
+  for (const b of deco.bubbles) bubble(g, b.x, b.y + Math.sin(t / 900 + b.x) * 3, b.r);
+}
+
+// ---------- Tank 1: Coral Cove (8) ----------
+function drawCove(g, alt, deco, t) {
+  tank(g, deco, t, "#2e86ab", "#3fa7c4", "#f2d492");
+  rock(g, 52, 410, 96, 44, "#7d8fa3");
+  rock(g, 408, 412, 92, 52, "#71879c");
+  coralBranch(g, 44, 398, .95, "#e86a92", "#ffd166");
+  coralBranch(g, 420, 402, .8, "#f4845f", "#ffe9a8");
+  seaweed(g, 96, 410, 92, "#2e9e6b", 3);
+  seaweed(g, 362, 412, 74, "#35b57f", 3);
+  fish(g, 180, 150 + Math.sin(t / 700) * 4, .62, "#ffd166", "#e86a92", 1);
+  fish(g, 388, 176, .55, "#c77dff", "#ffffff", -1);
+  fish(g, 70, 226, .5, "#90e0a8", "#1d8a4e", 1);
+  // differences -------------------------------------------------
+  fish(g, 105, 118 + Math.sin(t / 650) * 3, 1.05, alt ? "#2ec4b6" : "#ff8c42", "#ffffff", 1);      // 1 hero fish colour
+  if (!alt) { bubble(g, 338, 88, 9); bubble(g, 356, 70, 12); bubble(g, 370, 92, 7); }                 // 2 bubble trio
+  else bubble(g, 356, 78, 15);
+  starfish(g, 72, 382, 27, alt ? "#9b5de5" : "#f15bb5", "#ffe9a8");                                   // 3 starfish colour
+  anemone(g, 392, 330, 1, "#e86a92", alt ? "#ffd166" : "#c77dff");                                   // 4 anemone tips
+  if (!alt) fish(g, 252, 86, .72, "#fee440", "#f4845f", 1);                                          // 5 small fish vanishes
+  shell(g, 232, 412, 1, "#f7c8d8", "#e86a92", !alt);                                                 // 6 shell stripes
+  seaweed(g, 318, 414, alt ? 58 : 118, "#1d8a4e", alt ? 2 : 3);                                       // 7 seaweed height
+  crab(g, 148, 356, .95, "#ef476f", !alt);                                                           // 8 crab claw
+}
+
+// ---------- Tank 2: Turtle Lagoon (10) ----------
+function drawLagoon(g, alt, deco, t) {
+  tank(g, deco, t, "#1f7a8c", "#2a9d8f", "#eed9a4");
+  rock(g, 66, 414, 110, 40, "#6d8a96");
+  rock(g, 396, 414, 96, 46, "#5f7f8c");
+  coralBranch(g, 36, 404, .85, "#f4845f", "#ffd166");
+  seaweed(g, 120, 414, 84, "#2e9e6b", 3);
+  seaweed(g, 262, 416, 66, "#35b57f", 2);
+  fish(g, 96, 92, .55, "#ffd166", "#e86a92", 1);
+  fish(g, 150, 300, .5, "#90e0a8", "#1d8a4e", -1);
+  // differences -------------------------------------------------
+  turtle(g, 150, 176 + Math.sin(t / 800) * 3, 1, "#3d9970", "#f4d35e", alt ? 3 : 6);                 // 1 shell spots
+  jelly(g, 368, 96 + Math.sin(t / 750 + 2) * 4, 1, alt ? "#4cc9f0" : "#f7a8c4", alt ? "#4361ee" : "#e86a92"); // 2 jelly colour
+  seahorse(g, 72, 252, 1, alt ? "#57cc7a" : "#ffd166", alt ? "#1d8a4e" : "#f4845f");                  // 3 seahorse colour
+  clam(g, 330, 398, 1, "#b388d9", !alt);                                                              // 4 pearl clam
+  for (let i = 0; i < (alt ? 4 : 5); i++)                                                             // 5 fish school count
+    fish(g, 238 + (i % 3) * 34, 66 + Math.floor(i / 3) * 34, .42, "#fee440", "#f4845f", 1);
+  seaweed(g, 412, 414, alt ? 150 : 96, "#1d8a4e", alt ? 4 : 3);                                       // 6 kelp grows
+  starfish(g, 96, 404, 24, alt ? "#e63946" : "#ff8c42", "#ffffff");                                   // 7 starfish colour
+  if (!alt) { bubble(g, 214, 288, 8); bubble(g, 232, 272, 11); bubble(g, 250, 290, 7); }              // 8 bubble ring
+  else bubble(g, 232, 282, 6);
+  coralBranch(g, 188, 410, 1.05, alt ? "#f4845f" : "#9b5de5", "#ffffff");                            // 9 coral colour
+  fish(g, 300, 196 + Math.sin(t / 680 + 1) * 3, .9, "#ffffff", alt ? "#4361ee" : "#ef476f", -1, 3);  // 10 angelfish stripes
+}
+
+// ---------- Tank 3: Sunken Paper Ship (12) ----------
+function drawShip(g, alt, deco, t) {
+  tank(g, deco, t, "#14506e", "#1f7a8c", "#e8cf96");
+  rock(g, 44, 416, 92, 38, "#5f7f8c");
+  rock(g, 414, 416, 88, 44, "#54707e");
+  seaweed(g, 30, 414, 104, "#2e9e6b", 3);
+  seaweed(g, 430, 414, 88, "#35b57f", 2);
+  coralBranch(g, 96, 410, .8, "#e86a92", "#ffd166");
+  fish(g, 356, 300, .5, "#90e0a8", "#1d8a4e", -1);
+  fish(g, 150, 236, .48, "#ffd166", "#e86a92", 1);
+  // mast + sail + hull
+  rrect(g, 222, 84, 9, 238, 4, "#8a5a33");
+  poly(g, [[231, 108], [231, 252], [322, 252]], "#fdf6e3");
+  poly(g, [[222, 128], [222, 252], [150, 252]], "#f7e8c3");
+  strokePath(g, [[231, 108], [322, 252]], "#c9a86a", 3);
+  strokePath(g, [[222, 128], [150, 252]], "#c9a86a", 3);
+  poly(g, [[96, 306], [356, 306], [322, 384], [140, 384]], "#a06a3b");
+  poly(g, [[96, 306], [356, 306], [348, 330], [108, 330]], "#8a5a33");
+  rrect(g, 88, 292, 276, 18, 8, "#6e4525");
+  for (const px of [150, 226, 302]) { circ(g, px, 356, 15, "#5b3a1e"); circ(g, px, 356, 11, "#ffe9a8"); }
+  // differences -------------------------------------------------
+  poly(g, [[231, 84], [231, 108], [alt ? 262 : 268, 96]], alt ? "#2ec4b6" : "#e63946");               // 1 flag
+  if (!alt) { rrect(g, 262, 196, 34, 30, 4, "#f4845f"); strokePath(g, [[262, 196], [296, 226]], "#c75b39", 3); } // 2 sail patch
+  circ(g, 226, 356, 11, alt ? "#33566b" : "#ffd166");                                                 // 3 middle porthole light
+  // treasure chest
+  rrect(g, 344, 392, 68, 34, 6, "#7a4a26");
+  if (!alt) {                                                                                          // 4 chest open, gems
+    poly(g, [[344, 392], [412, 392], [400, 368], [356, 368]], "#8a5a33");
+    circ(g, 364, 386, 7, "#ef476f"); circ(g, 382, 380, 7, "#4cc9f0"); circ(g, 398, 386, 7, "#57cc7a");
+  } else rrect(g, 344, 374, 68, 20, 9, "#8a5a33");
+  rrect(g, 372, 388, 12, 16, 3, "#ffd166");
+  octopus(g, 76, 322, .95, "#c77dff", "#f7c8d8", alt ? 3 : 5);                                        // 5 octopus tentacles
+  // hanging lantern
+  strokePath(g, [[322, 252], [336, 132]], "#c9a86a", 2.6);
+  rrect(g, 324, 132, 24, 32, 6, "#33566b");                                                            // 6 lantern glow
+  circ(g, 336, 148, 8, alt ? "#5f7f8c" : "#ffd166");
+  if (!alt) circ(g, 336, 148, 15, "rgba(255,209,102,.28)");
+  // barrel
+  rrect(g, 282, 388, 40, 44, 10, "#a06a3b");                                                           // 7 barrel stripe
+  g.fillStyle = alt ? "#4361ee" : "#e63946"; g.fillRect(282, 404, 40, 9);
+  if (!alt) {                                                                                          // 8 map bottle
+    g.save(); g.translate(140, 412); g.rotate(-.5);
+    rrect(g, -26, -10, 44, 20, 9, "rgba(140,220,190,.85)");
+    rrect(g, 16, -5, 12, 10, 3, "#8a5a33");
+    rrect(g, -16, -6, 24, 12, 3, "#fdf6e3");
+    g.restore();
+  }
+  // anchor
+  strokePath(g, [[392, 216], [392, 282]], "#8fa6b5", 7);                                              // 9 anchor fluke
+  circ(g, 392, 210, 9, "rgba(0,0,0,0)");
+  g.beginPath(); g.arc(392, 210, 9, 0, 7); g.strokeStyle = "#8fa6b5"; g.lineWidth = 5; g.stroke();
+  strokePath(g, [[368, 232], [416, 232]], "#8fa6b5", 6);
+  if (!alt) strokePath(g, [[362, 258], [366, 284], [392, 282]], "#8fa6b5", 7);
+  strokePath(g, [[422, 258], [418, 284], [392, 282]], "#8fa6b5", 7);
+  fish(g, 92, 120 + Math.sin(t / 700 + 3) * 3, .85, alt ? "#c77dff" : "#4cc9f0", "#ffffff", 1);       // 10 reef fish colour
+  if (!alt) { bubble(g, 282, 92, 8); bubble(g, 298, 74, 11); bubble(g, 312, 94, 6); }                  // 11 bubbles
+  else bubble(g, 297, 84, 13);
+  if (!alt) starfish(g, 262, 322, 17, "#f15bb5", "#ffe9a8");                                          // 12 starfish on hull
+}
+
+// ---------- levels & state ----------
+const LEVELS = [
+  { name: "Tank 1 · Coral Cove", time: 120, draw: drawCove, diffs: [
+    [105, 118, 38, "the big fish changed colour"], [354, 80, 32, "the bubble trio"],
+    [72, 382, 34, "the starfish changed colour"], [392, 322, 38, "the anemone's tips"],
+    [252, 86, 34, "a small yellow fish swam away"], [232, 404, 34, "the shell lost its stripes"],
+    [318, 360, 40, "the seaweed shrank"], [148, 350, 42, "the crab dropped a claw"],
+  ]},
+  { name: "Tank 2 · Turtle Lagoon", time: 150, draw: drawLagoon, diffs: [
+    [150, 172, 66, "spots vanished from the turtle's shell"], [368, 104, 44, "the jellyfish changed colour"],
+    [72, 250, 42, "the seahorse changed colour"], [330, 392, 42, "the clam shut on its pearl"],
+    [272, 82, 46, "one fish left the school"], [412, 356, 44, "the kelp grew taller"],
+    [96, 404, 32, "the starfish changed colour"], [232, 282, 34, "the bubble ring"],
+    [188, 366, 44, "the coral changed colour"], [300, 196, 38, "the angelfish's stripes"],
+  ]},
+  { name: "Tank 3 · Sunken Paper Ship", time: 180, draw: drawShip, diffs: [
+    [248, 96, 30, "the flag changed colour"], [278, 210, 38, "the sail patch is gone"],
+    [226, 356, 30, "a porthole went dark"], [378, 394, 44, "the treasure chest slammed shut"],
+    [76, 330, 46, "the octopus tucked in tentacles"], [336, 148, 32, "the lantern went out"],
+    [302, 410, 34, "the barrel's stripe"], [140, 412, 36, "the map bottle drifted off"],
+    [392, 250, 44, "the anchor lost a fluke"], [92, 120, 38, "the reef fish changed colour"],
+    [297, 84, 32, "the bubbles merged"], [262, 322, 28, "the hull starfish fell off"],
+  ]},
+].map((L, i) => ({ ...L, deco: makeDeco(i),
+  diffs: L.diffs.map(d => ({ x: d[0], y: d[1], r: d[2], label: d[3] })) }));
+
+const $ = id => document.getElementById(id);
+const ctxL = $("cv-left").getContext("2d"), ctxR = $("cv-right").getContext("2d");
+let level = 0, found = new Set(), score = 0, scoreAtStart = 0, streak = 0;
+let timeLeft = LEVELS[0].time, hintsLeft = 3, wrongs = 0, hintsUsed = 0;
+let phase = "play"; // play | level-done | over | all-done
+let stars = [0, 0, 0], wrongMarks = [], hintPulse = null, floaters = [], paused = false;
+let cross = { x: 226, y: 226, active: false };
+let frozen = false, lastTs = 0;
+
+function fmtTime(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function remaining() { return LEVELS[level].diffs.length - found.size; }
+
+function startLevel(idx, keepScore) {
+  level = idx; found = new Set(); streak = 0; wrongs = 0; hintsUsed = 0;
+  hintsLeft = 3; timeLeft = LEVELS[idx].time; phase = "play";
+  wrongMarks = []; hintPulse = null; floaters = []; paused = false;
+  if (!keepScore) { score = 0; stars = [0, 0, 0]; }
+  scoreAtStart = score;
+  $("overlay").classList.remove("show");
+  document.querySelectorAll(".tabs button").forEach((b, i) => b.classList.toggle("cur", i === idx));
+  say("Tank " + (idx + 1) + ": find <b>" + LEVELS[idx].diffs.length + " differences</b> before the tank drains.");
+  syncHud();
+}
+function say(html) { $("msg").innerHTML = html; }
+function syncHud() {
+  $("level-name").textContent = LEVELS[level].name;
+  $("v-left").textContent = remaining();
+  $("v-found").textContent = found.size + " / " + LEVELS[level].diffs.length;
+  $("v-time").textContent = fmtTime(timeLeft);
+  $("pill-time").classList.toggle("low", timeLeft <= 20 && phase === "play");
+  $("v-score").textContent = score;
+  $("v-streak").textContent = "×" + (1 + Math.min(streak, 8));
+  $("btn-hint").textContent = "💡 Hint (" + hintsLeft + ")";
+  $("btn-hint").disabled = hintsLeft <= 0 || phase !== "play";
+  $("dots").innerHTML = LEVELS[level].diffs.map((_, i) =>
+    '<span class="dot' + (found.has(i) ? " on" : "") + '"></span>').join("");
+}
+
+function mark(x, y, side) {
+  if (phase !== "play" || paused) return;
+  const diffs = LEVELS[level].diffs;
+  let hit = -1, best = 1e9;
+  diffs.forEach((d, i) => {
+    const dist = Math.hypot(x - d.x, y - d.y);
+    if (dist <= d.r + 8 && dist < best) { best = dist; hit = i; }
+  });
+  if (hit >= 0 && found.has(hit)) { say("Already ringed — <b>" + remaining() + " still hiding</b>."); return; }
+  if (hit >= 0) {
+    found.add(hit); streak++;
+    const gain = 100 + (streak - 1) * 25;
+    score += gain;
+    floaters.push({ x: diffs[hit].x, y: diffs[hit].y - diffs[hit].r - 6, text: "+" + gain, born: performance.now() });
+    if (hintPulse && hintPulse.i === hit) hintPulse = null;
+    if (remaining() === 0) { finishLevel(); }
+    else say("✓ <b>+" + gain + "</b> — " + diffs[hit].label + ". <b>" + remaining() + " left.</b>");
+  } else {
+    wrongs++; streak = 0; timeLeft = Math.max(0, timeLeft - 5);
+    wrongMarks.push({ x, y, side, until: performance.now() + 900 });
+    say("✗ Nothing there — <b>−5 seconds</b>. " + remaining() + " still hiding.");
+    if (timeLeft <= 0) gameOver();
+  }
+  syncHud();
+}
+function useHint() {
+  if (phase !== "play" || hintsLeft <= 0) return;
+  const open = LEVELS[level].diffs.map((d, i) => i).filter(i => !found.has(i));
+  if (!open.length) return;
+  const i = open[Math.floor(Math.random() * open.length)];
+  hintsLeft--; hintsUsed++; timeLeft = Math.max(0, timeLeft - 8);
+  score = Math.max(scoreAtStart, score - 50);
+  hintPulse = { i, until: performance.now() + 2400 };
+  say("💡 Watch the golden ring… <b>−8s, −50 pts</b>.");
+  if (timeLeft <= 0) gameOver();
+  syncHud();
+}
+function levelStars() {
+  let s = 1;
+  if (wrongs <= 3 && hintsUsed <= 1) s++;
+  if (timeLeft >= LEVELS[level].time * 0.35 && wrongs <= 1) s++;
+  return s;
+}
+function starRow(n) {
+  return '<span class="stars">' + "★".repeat(n) + '<span class="off">' + "★".repeat(3 - n) + "</span></span>";
+}
+function finishLevel() {
+  const bonus = Math.ceil(timeLeft) * 5;
+  score += bonus;
+  stars[level] = Math.max(stars[level], levelStars());
+  const last = level === LEVELS.length - 1;
+  phase = last ? "all-done" : "level-done";
+  $("card").innerHTML = last
+    ? "<h2>🏆 Aquarium Complete!</h2><p class='sub'>Every twin in the Paper Reef has been unmasked.</p>"
+      + starRow(Math.round(stars.reduce((a, b) => a + b, 0) / 3))
+      + "<div class='rows'>Tank stars: <b>" + stars.map(s => "★".repeat(s)).join(" · ") + "</b><br>"
+      + "Time bonus <b>+" + bonus + "</b> · Final score <b>" + score + "</b></div>"
+      + "<button id='card-btn' type='button'>↺ Play again</button>"
+    : "<h2>🎉 Tank " + (level + 1) + " Clear!</h2><p class='sub'>" + LEVELS[level].name.split("· ")[1]
+      + " — all " + LEVELS[level].diffs.length + " differences found.</p>"
+      + starRow(stars[level])
+      + "<div class='rows'>Time left <b>" + fmtTime(timeLeft) + "</b> (bonus <b>+" + bonus + "</b>)<br>"
+      + "Wrong clicks <b>" + wrongs + "</b> · Score <b>" + score + "</b></div>"
+      + "<button id='card-btn' type='button'>Next tank →</button>";
+  $("overlay").classList.add("show");
+  $("card-btn").addEventListener("click", () => last ? startLevel(0, false) : startLevel(level + 1, true));
+  say(last ? "🏆 <b>All three tanks clear!</b> Final score <b>" + score + "</b>."
+           : "🎉 Tank clear — <b>0 differences left</b>.");
+  syncHud();
+}
+function gameOver() {
+  phase = "over";
+  $("card").innerHTML = "<h2>⏰ The Tank Drained!</h2><p class='sub'>"
+    + remaining() + " difference" + (remaining() === 1 ? "" : "s") + " stayed hidden in "
+    + LEVELS[level].name.split("· ")[1] + ".</p>"
+    + "<div class='rows'>Found <b>" + found.size + " / " + LEVELS[level].diffs.length
+    + "</b> · Score <b>" + score + "</b></div>"
+    + "<button id='card-btn' type='button'>↺ Try this tank again</button>";
+  $("overlay").classList.add("show");
+  $("card-btn").addEventListener("click", () => { score = scoreAtStart; startLevel(level, true); });
+  say("⏰ Time up — <b>" + remaining() + " left</b> unfound.");
+  syncHud();
+}
+
+// ---------- rendering ----------
+function drawSide(g, alt, t, now) {
+  const L = LEVELS[level];
+  g.clearRect(0, 0, 452, 452);
+  L.draw(g, alt, L.deco, t);
+  // found rings on BOTH pictures
+  for (const i of found) {
+    const d = L.diffs[i];
+    g.beginPath(); g.arc(d.x, d.y, d.r, 0, 7);
+    g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 5; g.stroke();
+    g.beginPath(); g.arc(d.x, d.y, d.r, 0, 7);
+    g.strokeStyle = "#1d8a4e"; g.lineWidth = 2.6; g.stroke();
+    circ(g, d.x + d.r * .72, d.y - d.r * .72, 10, "#1d8a4e");
+    g.strokeStyle = "#ffffff"; g.lineWidth = 2.6; g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(d.x + d.r * .72 - 4.5, d.y - d.r * .72);
+    g.lineTo(d.x + d.r * .72 - 1, d.y - d.r * .72 + 3.5);
+    g.lineTo(d.x + d.r * .72 + 5, d.y - d.r * .72 - 3.5);
+    g.stroke();
+  }
+  if (hintPulse && now < hintPulse.until) {
+    const d = L.diffs[hintPulse.i];
+    const rr = d.r + 14 + Math.sin(now / 130) * 6;
+    g.beginPath(); g.arc(d.x, d.y, rr, 0, 7);
+    g.strokeStyle = "#ffd166"; g.lineWidth = 4; g.setLineDash([9, 7]); g.stroke(); g.setLineDash([]);
+  }
+  for (const m of wrongMarks) {
+    if (m.side !== (alt ? 1 : 0) || now > m.until) continue;
+    g.strokeStyle = "#e63946"; g.lineWidth = 5; g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(m.x - 11, m.y - 11); g.lineTo(m.x + 11, m.y + 11);
+    g.moveTo(m.x + 11, m.y - 11); g.lineTo(m.x - 11, m.y + 11);
+    g.stroke();
+  }
+  floaters = floaters.filter(f => now - f.born < 1300);
+  for (const f of floaters) {
+    const age = (now - f.born) / 1300;
+    g.font = "800 21px 'Trebuchet MS', sans-serif";
+    g.textAlign = "center";
+    g.globalAlpha = 1 - age * age;
+    g.lineWidth = 4; g.strokeStyle = "rgba(7,38,59,.85)";
+    g.strokeText(f.text, f.x, f.y - age * 34);
+    g.fillStyle = "#ffd166";
+    g.fillText(f.text, f.x, f.y - age * 34);
+    g.globalAlpha = 1;
+  }
+  if (paused && phase === "play") {
+    g.fillStyle = "rgba(5,28,44,.55)"; g.fillRect(0, 0, 452, 452);
+    g.font = "800 34px 'Trebuchet MS', sans-serif"; g.textAlign = "center";
+    g.fillStyle = "#ffe9a8"; g.fillText("⏸ PAUSED", 226, 232);
+  }
+  if (cross.active && !alt && phase === "play") {
+    g.strokeStyle = "#ffe9a8"; g.lineWidth = 2.4;
+    g.beginPath(); g.arc(cross.x, cross.y, 15, 0, 7); g.stroke();
+    strokePath(g, [[cross.x - 22, cross.y], [cross.x - 7, cross.y]], "#ffe9a8", 2.4);
+    strokePath(g, [[cross.x + 7, cross.y], [cross.x + 22, cross.y]], "#ffe9a8", 2.4);
+    strokePath(g, [[cross.x, cross.y - 22], [cross.x, cross.y - 7]], "#ffe9a8", 2.4);
+    strokePath(g, [[cross.x, cross.y + 7], [cross.x, cross.y + 22]], "#ffe9a8", 2.4);
+    circ(g, cross.x, cross.y, 2.4, "#ffe9a8");
+  }
+}
+function frame(ts) {
+  const dt = lastTs ? Math.min(0.1, (ts - lastTs) / 1000) : 0;
+  lastTs = ts;
+  if (phase === "play" && !frozen && !paused) {
+    timeLeft -= dt;
+    if (timeLeft <= 0) { timeLeft = 0; gameOver(); }
+    $("v-time").textContent = fmtTime(timeLeft);
+    $("pill-time").classList.toggle("low", timeLeft <= 20);
+  }
+  const t = frozen ? 1400 : ts;
+  drawSide(ctxL, false, t, ts);
+  drawSide(ctxR, true, t, ts);
+  requestAnimationFrame(frame);
+}
+
+// ---------- input ----------
+function canvasPos(ev, cv) {
+  const r = cv.getBoundingClientRect();
+  return { x: (ev.clientX - r.left) * 452 / r.width, y: (ev.clientY - r.top) * 452 / r.height };
+}
+$("cv-left").addEventListener("click", ev => { const p = canvasPos(ev, ev.currentTarget); mark(p.x, p.y, 0); });
+$("cv-right").addEventListener("click", ev => { const p = canvasPos(ev, ev.currentTarget); mark(p.x, p.y, 1); });
+$("btn-hint").addEventListener("click", useHint);
+$("btn-restart").addEventListener("click", () => { score = scoreAtStart; startLevel(level, true); });
+document.querySelectorAll(".tabs button").forEach(b =>
+  b.addEventListener("click", () => startLevel(parseInt(b.dataset.level, 10), true)));
+addEventListener("keydown", ev => {
+  const k = ev.key.toLowerCase();
+  if (k === "p" && phase === "play") {
+    paused = !paused;
+    say(paused ? "⏸ Paused — press <b>P</b> to dive back in."
+               : "▶ Back in the tank — <b>" + remaining() + " left</b>.");
+  }
+  else if (k === "h") useHint();
+  else if (k === "r") { score = scoreAtStart; startLevel(level, true); }
+  else if (k === "1" || k === "2" || k === "3") startLevel(parseInt(k, 10) - 1, true);
+  else if (k.startsWith("arrow")) {
+    ev.preventDefault(); cross.active = true;
+    const step = ev.shiftKey ? 4 : 16;
+    if (k === "arrowleft") cross.x -= step;
+    if (k === "arrowright") cross.x += step;
+    if (k === "arrowup") cross.y -= step;
+    if (k === "arrowdown") cross.y += step;
+    cross.x = Math.max(8, Math.min(444, cross.x));
+    cross.y = Math.max(8, Math.min(444, cross.y));
+  } else if (k === "enter" && cross.active) mark(cross.x, cross.y, 0);
+  else if (k === "n" && phase === "level-done") startLevel(level + 1, true);
+});
+
+// ---------- screenshot poses (?shot=play|scene|end&seed=N) ----------
+startLevel(0, false);
+if (shot === "play" || shot === "scene" || shot === "end") {
+  frozen = true;
+  if (shot === "play") {           // Tank 1 mid-game: 3 ringed, 5 still hiding
+    [0, 2, 4].forEach(i => found.add(i));
+    score = 1240; scoreAtStart = 0; streak = 3; timeLeft = 97; hintsLeft = 2; hintsUsed = 1;
+    say("✓ <b>+150</b> — a small yellow fish swam away. <b>5 left.</b>");
+  } else if (shot === "scene") {   // Tank 2 mid-game: 4 ringed, 6 still hiding
+    level = 1; found = new Set([0, 1, 3, 8]);
+    document.querySelectorAll(".tabs button").forEach((b, i) => b.classList.toggle("cur", i === 1));
+    score = 2860; streak = 4; timeLeft = 104; hintsLeft = 2; hintsUsed = 1;
+    say("✓ <b>+175</b> — the coral changed colour. <b>6 left.</b>");
+  } else {                          // completion screen over Tank 3, all 12 ringed
+    level = 2; found = new Set(LEVELS[2].diffs.map((_, i) => i));
+    document.querySelectorAll(".tabs button").forEach((b, i) => b.classList.toggle("cur", i === 2));
+    score = 7420; streak = 9; timeLeft = 63; hintsLeft = 1; stars = [3, 2, 3];
+    phase = "all-done";
+    $("card").innerHTML = "<h2>🏆 Aquarium Complete!</h2><p class='sub'>Every twin in the Paper Reef has been unmasked.</p>"
+      + starRow(3)
+      + "<div class='rows'>Tank stars: <b>★★★ · ★★ · ★★★</b><br>"
+      + "All <b>30 differences</b> found · Final score <b>7420</b></div>"
+      + "<button id='card-btn' type='button'>↺ Play again</button>";
+    $("overlay").classList.add("show");
+    say("🏆 <b>All three tanks clear!</b> Final score <b>7420</b>.");
+  }
+  syncHud();
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
